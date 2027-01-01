@@ -198,9 +198,11 @@ namespace AgOpenGPS
             AddRow(left, "Is Front", tsDefault.setTool_isToolFront, ts.setTool_isToolFront);
             AddRow(left, "Front too", tsDefault.setTool_isFrontToo, ts.setTool_isFrontToo);
             AddRow(left, "Front length", tsDefault.setTool_frontLength, ts.setTool_frontLength);
-            AddRow(left, "Front section", tsDefault.setTool_frontSection, ts.setTool_frontSection);
-            AddRow(left, "Front width", tsDefault.setTool_frontWidth, ts.setTool_frontWidth);
             AddRow(left, "Front offset", tsDefault.setTool_frontOffset, ts.setTool_frontOffset);
+            AddRow(left, "Front widths", tsDefault.setTool_frontWidths, ts.setTool_frontWidths);
+            AddRow(left, "Front gap", tsDefault.setTool_frontGap, ts.setTool_frontGap);
+            AddRow(left, "Rear widths", tsDefault.setTool_rearWidths, ts.setTool_rearWidths);
+            AddRow(left, "Rear gap", tsDefault.setTool_rearGap, ts.setTool_rearGap);
 
             mid.Rows.Clear();
             AddHeader(mid, "── Sections");

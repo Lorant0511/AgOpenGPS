@@ -7,21 +7,26 @@ using System.Collections.Generic;
 namespace AgOpenGPS
 {
     /// <summary>
-    /// An implement in front together with one behind, like a combination of mowers. Guidance uses the one behind.
-    /// The front one is a section in the list with its button, relay and delays, only its place and its color are its own
+    /// An implement in front together with one behind, like a combination of mowers. Guidance uses one of them, the one that
+    /// is set as the implement. "Front" is here the other one: its sections are in the list with their buttons, relays and delays,
+    /// only their place and their color are their own
     /// </summary>
     public partial class FormGPS
     {
+        //the picture from behind to ahead of the front implement, read once for all its sections
         private byte[] frontPixels = new byte[1];
+        private int frontPixelsLeft, frontPixelsWide, frontPixelsHigh;
+        private bool isFrontRead = false;
 
         //rows of the back buffer picture below the implement of the guidance
         private int frontRowsBehind = 0;
 
         //metres the front implement went, and where that was at the end of its last strips
         private double frontTravelled = 0;
+        private vec2 frontMiddle;
         private readonly Dictionary<List<vec3>, double> frontPaintedAt = new Dictionary<List<vec3>, double>();
 
-        //the ends of the front implement in the field
+        //the ends of its sections in the field
         private void UpdateFrontPoints()
         {
             if (!tool.isFrontToo) return;
@@ -29,21 +34,55 @@ namespace AgOpenGPS
             double cosine = Math.Cos(fixHeading);
             double easting = pivotAxlePos.easting + (sine * tool.frontLength);
             double northing = pivotAxlePos.northing + (cosine * tool.frontLength);
-            vec2 before = tool.frontLeftPoint;
-            tool.frontLeftPoint = new vec2(easting + (cosine * tool.FrontLeft), northing - (sine * tool.FrontLeft));
-            tool.frontRightPoint = new vec2(easting + (cosine * tool.FrontRight), northing - (sine * tool.FrontRight));
+            for (int j = 0; j < tool.numOfSections; j++)
+            {
+                CSection front = section[j];
+                if (!front.isFrontTool) continue;
+                front.leftPoint = new vec2(easting + (cosine * front.positionLeft), northing - (sine * front.positionLeft));
+                front.rightPoint = new vec2(easting + (cosine * front.positionRight), northing - (sine * front.positionRight));
+            }
 
-            frontTravelled += glm.Distance(before, tool.frontLeftPoint);
+            vec2 before = frontMiddle;
+            frontMiddle = new vec2(easting, northing);
+            frontTravelled += glm.Distance(before, frontMiddle);
             foreach (CPatches strip in triStrip)
             {
                 if (strip.isDrawing && strip.isFront) frontPaintedAt[strip.triangleList] = frontTravelled;
             }
-            if (frontPaintedAt.Count <= 20) return;
+            if (frontPaintedAt.Count <= 60) return;
 
             foreach (List<vec3> strip in new List<List<vec3>>(frontPaintedAt.Keys))
             {
                 if (frontTravelled - frontPaintedAt[strip] > 50) frontPaintedAt.Remove(strip);
             }
+        }
+
+        private double FrontLookAhead(double seconds, double most)
+        {
+            return Math.Min(most, Math.Abs(avgSpeed) / 3.6 * 10 * seconds);
+        }
+
+        private void ReadFrontPixels()
+        {
+            isFrontRead = true;
+            //the picture begins at the implement that is farther back, 10 pixels are a metre
+            double ahead = ((tool.frontLength - tool.GetHitchLengthFromVehiclePivot()) * 10) + frontRowsBehind;
+            int bottom = Math.Max(0, Math.Min(297, (int)(ahead + FrontLookAhead(tool.lookAheadOffSetting, 160))));
+            int top = Math.Max(bottom, Math.Min(298, (int)(ahead + FrontLookAhead(tool.lookAheadOnSetting, 200))));
+
+            int left = 499, right = 0;
+            for (int j = 0; j < tool.numOfSections; j++)
+            {
+                if (!section[j].isFrontTool) continue;
+                left = Math.Min(left, section[j].rpSectionPosition);
+                right = Math.Max(right, section[j].rpSectionPosition + section[j].rpSectionWidth);
+            }
+            frontPixelsLeft = Math.Max(0, Math.Min(498, left));
+            frontPixelsWide = Math.Max(1, Math.Min(500, right) - frontPixelsLeft);
+            frontPixelsHigh = top - bottom + 1;
+
+            if (frontPixels.Length < frontPixelsWide * frontPixelsHigh) frontPixels = new byte[frontPixelsWide * frontPixelsHigh];
+            GL.ReadPixels(frontPixelsLeft, bottom, frontPixelsWide, frontPixelsHigh, PixelFormat.Green, PixelType.UnsignedByte, frontPixels);
         }
 
         /// <summary>
@@ -53,8 +92,8 @@ namespace AgOpenGPS
         {
             if (bnd.bndList.Count > 0)
             {
-                bool isLeftIn = bnd.IsPointInsideFenceArea(tool.frontLeftPoint);
-                bool isRightIn = bnd.IsPointInsideFenceArea(tool.frontRightPoint);
+                bool isLeftIn = bnd.IsPointInsideFenceArea(front.leftPoint);
+                bool isRightIn = bnd.IsPointInsideFenceArea(front.rightPoint);
                 front.isInBoundary = tool.isSectionOffWhenOut ? isLeftIn && isRightIn : isLeftIn || isRightIn;
                 if (!front.isInBoundary)
                 {
@@ -63,38 +102,30 @@ namespace AgOpenGPS
                 }
             }
 
-            //the picture begins at the implement that is farther back, 10 pixels are a metre
-            double ahead = ((tool.frontLength - tool.GetHitchLengthFromVehiclePivot()) * 10) + frontRowsBehind;
-            double speed = Math.Abs(avgSpeed) / 3.6 * 10;
-            double lookOn = Math.Min(200, speed * tool.lookAheadOnSetting);
-            double lookOff = Math.Min(160, speed * tool.lookAheadOffSetting);
-
-            int bottom = Math.Max(0, Math.Min(297, (int)(ahead + lookOff)));
-            int top = Math.Max(bottom, Math.Min(298, (int)(ahead + lookOn)));
-            int high = top - bottom + 1;
-            int left = Math.Max(0, Math.Min(498, 250 + (int)Math.Round(tool.FrontLeft * 10)));
-            int right = Math.Max(left + 1, Math.Min(500, 250 + (int)Math.Round(tool.FrontRight * 10)));
-            int wide = right - left;
-
-            if (frontPixels.Length < wide * high) frontPixels = new byte[wide * high];
-            GL.ReadPixels(left, bottom, wide, high, PixelFormat.Green, PixelType.UnsignedByte, frontPixels);
+            if (!isFrontRead) ReadFrontPixels();
+            int from = Math.Max(0, Math.Min(frontPixelsWide - 1, front.rpSectionPosition - frontPixelsLeft));
+            int to = Math.Max(from + 1, Math.Min(frontPixelsWide, front.rpSectionPosition + front.rpSectionWidth - frontPixelsLeft));
 
             int empty = 0;
             bool isHeadlandLine = false;
-            for (int i = 0; i < wide * high; i++)
+            for (int row = 0; row < frontPixelsHigh; row++)
             {
-                if (frontPixels[i] == 0) empty++;
-                else if (frontPixels[i] == 250) isHeadlandLine = true;
+                for (int i = (row * frontPixelsWide) + from; i < (row * frontPixelsWide) + to; i++)
+                {
+                    if (frontPixels[i] == 0) empty++;
+                    else if (frontPixels[i] == 250) isHeadlandLine = true;
+                }
             }
-            if (empty * 100 / (wide * high) <= 100 - tool.minCoverage) return false;
+            if (empty * 100 / ((to - from) * frontPixelsHigh) <= 100 - tool.minCoverage) return false;
 
             if (bnd.isHeadlandOn && bnd.isSectionControlledByHeadland && !isHeadlandLine
                 && bnd.bndList.Count > 0 && bnd.bndList[0].hdLine.Count > 0)
             {
+                double lookOn = FrontLookAhead(tool.lookAheadOnSetting, 200);
                 double sine = Math.Sin(fixHeading) * lookOn * 0.1;
                 double cosine = Math.Cos(fixHeading) * lookOn * 0.1;
-                if (!bnd.IsPointInsideHeadArea(new vec2(tool.frontLeftPoint.easting + sine, tool.frontLeftPoint.northing + cosine))
-                    && !bnd.IsPointInsideHeadArea(new vec2(tool.frontRightPoint.easting + sine, tool.frontRightPoint.northing + cosine)))
+                if (!bnd.IsPointInsideHeadArea(new vec2(front.leftPoint.easting + sine, front.leftPoint.northing + cosine))
+                    && !bnd.IsPointInsideHeadArea(new vec2(front.rightPoint.easting + sine, front.rightPoint.northing + cosine)))
                     return false;
             }
             return true;
@@ -122,18 +153,21 @@ namespace AgOpenGPS
         private void DrawFrontFollowUp()
         {
             if (!tool.isFrontToo) return;
-            CPatches front = triStrip.Find(strip => strip.isDrawing && strip.isFront);
-            if (front == null || front.triangleList.Count < 3) return;
+            foreach (CPatches strip in triStrip)
+            {
+                if (!strip.isDrawing || !strip.isFront || strip.triangleList.Count < 3) continue;
 
-            List<vec3> points = front.triangleList;
-            int count = points.Count;
-            GL.Color4(tool.FrontColor.R, tool.FrontColor.G, tool.FrontColor.B, isDay ? (byte)152 : (byte)76);
-            GL.Begin(PrimitiveType.TriangleStrip);
-            GL.Vertex3(tool.frontLeftPoint.easting, tool.frontLeftPoint.northing, 0);
-            GL.Vertex3(tool.frontRightPoint.easting, tool.frontRightPoint.northing, 0);
-            GL.Vertex3(points[count - 2].easting, points[count - 2].northing, 0);
-            GL.Vertex3(points[count - 1].easting, points[count - 1].northing, 0);
-            GL.End();
+                List<vec3> points = strip.triangleList;
+                int count = points.Count;
+                vec2 left = section[strip.currentStartSectionNum].leftPoint, right = section[strip.currentEndSectionNum].rightPoint;
+                GL.Color4(tool.FrontColor.R, tool.FrontColor.G, tool.FrontColor.B, isDay ? (byte)152 : (byte)76);
+                GL.Begin(PrimitiveType.TriangleStrip);
+                GL.Vertex3(left.easting, left.northing, 0);
+                GL.Vertex3(right.easting, right.northing, 0);
+                GL.Vertex3(points[count - 2].easting, points[count - 2].northing, 0);
+                GL.Vertex3(points[count - 1].easting, points[count - 1].northing, 0);
+                GL.End();
+            }
         }
 
         /// <summary>
@@ -155,16 +189,17 @@ namespace AgOpenGPS
         /// </summary>
         private void ApplyFrontTool()
         {
-            int front = tool.FrontNumber;
             for (int j = 0; j < MAXSECTIONS; j++)
             {
-                if (section[j].isFrontTool == (j == front)) continue;
-                section[j].isFrontTool = j == front;
+                if (!tool.isFrontToo) section[j].isApart = false;
+                bool isFront = tool.isFrontToo && j < tool.numOfSections && tool.IsOther(j);
+                if (section[j].isFrontTool == isFront) continue;
+                section[j].isFrontTool = isFront;
                 //other strips from the next cycle on, also when the same sections stay on
                 lastNumber = ulong.MaxValue;
             }
 
-            if (front < 0)
+            if (!tool.isFrontToo)
             {
                 //was it there before, then the offset is not the one of the settings
                 if (tool.isOffsetOfBoth) tool.offset = Properties.ToolSettings.Default.setVehicle_toolOffset;
@@ -172,10 +207,7 @@ namespace AgOpenGPS
                 return;
             }
 
-            //the machine module gets the width of what this number switches
-            section[front].sectionWidth = tool.frontWidth;
-            CTool.JoinFront(section, tool.numOfSections, front, tool.FrontLeft, tool.FrontRight,
-                out double left, out double right, out tool.frontShare);
+            CTool.JoinFront(section, tool.numOfSections, tool.FirstSection, tool.LastSection, out double left, out double right, out tool.frontShare);
             tool.width = right - left;
             tool.offset = (left + right) * 0.5;
             tool.isOffsetOfBoth = true;

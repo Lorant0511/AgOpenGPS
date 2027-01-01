@@ -1001,7 +1001,7 @@ namespace AgOpenGPS
                 for (int j = 0; j < tool.numOfSections; j++)
                 {
                     //only one first left point, the rest are all rights moved over to left
-                    isLeftIn = j == 0 ? bnd.IsPointInsideFenceArea(section[j].leftPoint) : isRightIn;
+                    isLeftIn = j == 0 || section[j].isApart ? bnd.IsPointInsideFenceArea(section[j].leftPoint) : isRightIn;
                     isRightIn = bnd.IsPointInsideFenceArea(section[j].rightPoint);
 
                     if (!tool.isSectionOffWhenOut)
@@ -1125,6 +1125,7 @@ namespace AgOpenGPS
             bool isTreePulseMode = isTreePlantModeOn && ABLine.treePlantLines.Count > 0
                 && Properties.ToolSettings.Default.setTool_treePlantSectionPulse;
 
+            isFrontRead = false;
             for (int j = 0; j < tool.numOfSections; j++)
             {
                 section[j].isTreePulseControlled = false;
@@ -1153,7 +1154,7 @@ namespace AgOpenGPS
                     continue;
                 }
 
-                // The front implement looks at its own place ahead of the vehicle
+                // The implement at the other end of the vehicle looks from its own place
                 if (section[j].isFrontTool)
                 {
                     section[j].isSectionRequiredOn = IsFrontNeeded(section[j]);
@@ -1183,7 +1184,7 @@ namespace AgOpenGPS
                 mOn = (tool.lookAheadDistanceOnPixelsRight - tool.lookAheadDistanceOnPixelsLeft) / tool.rpWidth;
                 mOff = (tool.lookAheadDistanceOffPixelsRight - tool.lookAheadDistanceOffPixelsLeft) / tool.rpWidth;
 
-                start = section[j].rpSectionPosition - section[0].rpSectionPosition;
+                start = section[j].rpSectionPosition - section[tool.FirstSection].rpSectionPosition;
                 end = section[j].rpSectionWidth - 1 + start;
 
                 if (end >= tool.rpWidth)
@@ -1231,7 +1232,7 @@ namespace AgOpenGPS
                             mOn = (tool.lookAheadDistanceOnPixelsRight - tool.lookAheadDistanceOnPixelsLeft) / tool.rpWidth;
                             mOff = (tool.lookAheadDistanceOffPixelsRight - tool.lookAheadDistanceOffPixelsLeft) / tool.rpWidth;
 
-                            start = section[j].rpSectionPosition - section[0].rpSectionPosition;
+                            start = section[j].rpSectionPosition - section[tool.FirstSection].rpSectionPosition;
 
                             end = section[j].rpSectionWidth - 1 + start;
 
@@ -1375,7 +1376,7 @@ namespace AgOpenGPS
             {
                 for (int j = 0; j < tool.numOfSections; j++)
                 {
-                    //the implement of the ISOBUS is the one behind
+                    //the implement of the ISOBUS is the one of the guidance
                     if (section[j].isFrontTool) continue;
 
                     if (isobus.IsSectionOn(j))
@@ -1425,9 +1426,8 @@ namespace AgOpenGPS
                         //set this strip start edge to edge of this section
                         triStrip[sectionOnOffZones].newStartSectionNum = j;
 
-                        //the front implement always has a strip of its own
-                        while ((j + 1) < tool.numOfSections && section[j + 1].isMappingOn
-                            && !section[j].isFrontTool && !section[j + 1].isFrontTool)
+                        //a strip goes over sections that touch each other
+                        while ((j + 1) < tool.numOfSections && section[j + 1].isMappingOn && !section[j + 1].isApart)
                         {
                             j++;
                         }

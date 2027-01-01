@@ -650,7 +650,6 @@ namespace AgOpenGPS
                 mf.LineUpIndividualSectionBtns();
 
                 numberOfSections = Properties.ToolSettings.Default.setVehicle_numSections;
-                ShowFrontSections();
 
                 cboxNumSections.Text = numberOfSections.ToString();
                 defaultSectionWidth = Properties.ToolSettings.Default.setTool_defaultSectionWidth;
@@ -687,7 +686,6 @@ namespace AgOpenGPS
                 mf.AllZonesAndButtonsToState(btnStates.Off);
 
                 cboxNumSections.Visible = false;
-                ShowFrontSections();
 
                 panelSymmetricSections.Visible = true;
                 nudNumberOfSections.Visible = true;
@@ -721,10 +719,17 @@ namespace AgOpenGPS
             }
 
             label178.Text = mf.unitsInCm;
+            ShowRows();
         }
 
         private void tabTSections_Leave(object sender, EventArgs e)
         {
+            if (mf.tool.isFrontToo)
+            {
+                LeaveRows();
+                return;
+            }
+
             if (mf.tool.isSectionsNotZones)
             {
                 //take the section widths and convert to meters and positions along tool.
@@ -1196,8 +1201,7 @@ namespace AgOpenGPS
         {
             if (mf.tool.isSectionsNotZones)
             {
-                numberOfSections = Convert.ToInt32(cboxNumSections.SelectedItem);
-                ShowFrontSections();
+                numberOfSections = cboxNumSections.SelectedIndex + 1;
 
                 decimal wide = nudDefaultSectionWidth.Value;
 

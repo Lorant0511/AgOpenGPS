@@ -144,11 +144,13 @@ All settings are stored in Windows Registry (not .config files).
 | `setTool_isToolRearFixed` | bool | false | Tool is rear fixed |
 | `setTool_isToolTBT` | bool | false | Tool is TBT (Tram Between Tool) |
 | `setTool_isToolFront` | bool | false | Tool is front mounted |
-| `setTool_isFrontToo` | bool | false | One section is at the other end of the vehicle. With `setTool_isToolRearFixed` it is in front, with `setTool_isToolFront` it is behind. Its width among the sections is the part left out for it |
-| `setTool_frontLength` | double | 4.5 | That section, distance ahead of the rear axle, or behind it with `setTool_isToolFront` (meters) |
-| `setTool_frontWidth` | double | 3 | That section, its own width (meters) |
-| `setTool_frontOffset` | double | 0 | That section, offset, + is right (meters) |
-| `setTool_frontSection` | int | 0 | Number of that section, 0 = the middle one, the first of two |
+| `setTool_isFrontToo` | bool | false | Implements in front and behind. Guidance uses the mounted one that is set, the other one is at the other end of the vehicle |
+| `setTool_frontLength` | double | 4.5 | The other one, distance ahead of the rear axle, or behind it with `setTool_isToolFront` (meters) |
+| `setTool_frontOffset` | double | 0 | The other one, offset, + is right (meters) |
+| `setTool_frontWidths` | string | | Sections of the front implement from left to right, like `1.5;1.5` (meters). Their numbers begin with 1. Empty = not set yet, then the normal sections are used, or 3 m for the other implement |
+| `setTool_frontGap` | double | 0 | Part left out in the middle of the front implement, from two sections on (meters) |
+| `setTool_rearWidths` | string | | Sections of the rear implement, numbered after those in front |
+| `setTool_rearGap` | double | 0 | Part left out in the middle of the rear implement (meters) |
 | `setTool_isSectionsNotZones` | bool | true | Use sections instead of zones |
 | `setTool_isSectionOffWhenOut` | bool | true | Turn off sections out of boundary |
 | `setTool_isDisplayTramControl` | bool | true | Show tram control |

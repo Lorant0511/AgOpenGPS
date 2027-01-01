@@ -3,6 +3,7 @@ using AgOpenGPS.Core.DrawLib;
 using AgOpenGPS.Core.Models;
 using OpenTK.Graphics.OpenGL;
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 
 namespace AgOpenGPS
@@ -34,19 +35,22 @@ namespace AgOpenGPS
 
         public double hitchLength;
 
-        //a mounted implement in front together with the one behind. Metres from the rear axle, + offset is right
+        //mounted implements in front and behind. The numbers of the sections begin in front.
+        //One is the implement of the guidance, this is the place of the other one: metres from the rear axle, + offset is right
         public bool isFrontToo;
-        public double frontLength, frontWidth, frontOffset;
-        //where its ends are in the field
-        public vec2 frontLeftPoint, frontRightPoint;
-        //the part of its width that is not worked again behind
+        public double frontLength, frontOffset;
+        public CToolRow frontRow, rearRow;
+        private bool isGuidedInFront;
+        //the part of its width that is not worked again by the one of the guidance
         public double frontShare = 1;
         //a darker shade, where both worked the paint of the front one is still seen
         public Color FrontColor => Color.FromArgb(mf.sectionColorDay.R * 6 / 10, mf.sectionColorDay.G * 6 / 10, mf.sectionColorDay.B * 6 / 10);
         //offset is the middle of both together
         public bool isOffsetOfBoth = false;
-        public double FrontLeft => frontOffset - (frontWidth * 0.5);
-        public double FrontRight => frontOffset + (frontWidth * 0.5);
+        //the sections of the implement of the guidance, without another one these are all
+        public int FirstSection => isFrontToo && !isGuidedInFront ? frontRow.Count : 0;
+        public int LastSection => isFrontToo && isGuidedInFront ? frontRow.Count - 1 : numOfSections - 1;
+        public bool IsOther(int section) => section < FirstSection || section > LastSection;
 
         //how many individual sections
         public int numOfSections;
@@ -143,15 +147,16 @@ namespace AgOpenGPS
         public void LoadFrontTool()
         {
             Properties.ToolSettings settings = Properties.ToolSettings.Default;
-            isFrontToo = HasBoth(settings) && settings.setVehicle_numSections >= 2;
-            //when the implement itself is in front, this section is behind the axle
-            frontLength = settings.setTool_isToolFront ? -settings.setTool_frontLength : settings.setTool_frontLength;
-            frontWidth = Math.Max(0.2, settings.setTool_frontWidth);
+            isFrontToo = HasBoth(settings);
+            isGuidedInFront = settings.setTool_isToolFront;
+            //when the implement itself is in front, the other one is behind the axle
+            frontLength = isGuidedInFront ? -settings.setTool_frontLength : settings.setTool_frontLength;
             frontOffset = settings.setTool_frontOffset;
+            LoadRows(settings, out frontRow, out rearRow);
         }
 
         /// <summary>
-        /// One section is at the other end of the vehicle, only for mounted implements
+        /// One implement is in front and one behind, only when they are mounted
         /// </summary>
         public static bool HasBoth(Properties.ToolSettings settings)
         {
@@ -162,52 +167,104 @@ namespace AgOpenGPS
         {
             Properties.ToolSettings settings = Properties.ToolSettings.Default;
             isSectionsNotZones = isFrontToo || settings.setTool_isSectionsNotZones;
-            numOfSections = isSectionsNotZones ? settings.setVehicle_numSections : settings.setTool_numSectionsMulti;
+            numOfSections = isFrontToo ? frontRow.Count + rearRow.Count
+                : isSectionsNotZones ? settings.setVehicle_numSections : settings.setTool_numSectionsMulti;
         }
 
         /// <summary>
-        /// A profile with zones or one section gets two: the front one with no gap for it, and one behind that is as wide as all of them were
+        /// The sections of both. Until they are set the one of the guidance has those of the normal page, and the other one is 3 m wide
         /// </summary>
-        public static void MakeFrontSections(Properties.ToolSettings settings)
+        public static void LoadRows(Properties.ToolSettings settings, out CToolRow front, out CToolRow rear)
         {
-            if (settings.setTool_isSectionsNotZones && settings.setVehicle_numSections >= 2) return;
+            front = CToolRow.FromText(settings.setTool_frontWidths, settings.setTool_frontGap);
+            rear = CToolRow.FromText(settings.setTool_rearWidths, settings.setTool_rearGap);
+            if (front == null) front = settings.setTool_isToolFront ? NormalRow(settings) : new CToolRow(new[] { 3.0 }, 0);
+            if (rear == null) rear = settings.setTool_isToolFront ? new CToolRow(new[] { 3.0 }, 0) : NormalRow(settings);
+            if (front.Count > MaxSections - 1) front.SetCount(MaxSections - 1);
+            if (front.Count + rear.Count > MaxSections) rear.SetCount(MaxSections - front.Count);
+        }
 
-            decimal half = (decimal)settings.setVehicle_toolWidth * 0.5M;
-            settings.setSection_position1 = settings.setSection_position2 = -half;
-            settings.setSection_position3 = half;
-            settings.setVehicle_numSections = 2;
+        //both together
+        public const int MaxSections = 16;
+
+        private static CToolRow NormalRow(Properties.ToolSettings settings)
+        {
+            if (!settings.setTool_isSectionsNotZones)
+                return new CToolRow(new[] { Math.Max(0.2, settings.setTool_numSectionsMulti * settings.setTool_sectionWidthMulti) }, 0);
+
+            decimal[] edges = { settings.setSection_position1, settings.setSection_position2, settings.setSection_position3, settings.setSection_position4,
+                settings.setSection_position5, settings.setSection_position6, settings.setSection_position7, settings.setSection_position8,
+                settings.setSection_position9, settings.setSection_position10, settings.setSection_position11, settings.setSection_position12,
+                settings.setSection_position13, settings.setSection_position14, settings.setSection_position15, settings.setSection_position16,
+                settings.setSection_position17 };
+            List<double> widths = new List<double>();
+            for (int j = 0; j < settings.setVehicle_numSections && j < MaxSections; j++)
+            {
+                double width = (double)(edges[j + 1] - edges[j]);
+                if (width > 0.01) widths.Add(width);
+            }
+            if (widths.Count == 0) widths.Add(3);
+            return new CToolRow(widths, 0);
+        }
+
+        public static int CountSections(Properties.ToolSettings settings)
+        {
+            if (!HasBoth(settings)) return settings.setVehicle_numSections;
+            LoadRows(settings, out CToolRow front, out CToolRow rear);
+            return front.Count + rear.Count;
         }
 
         /// <summary>
-        /// The section of the front implement, -1 without it
+        /// The places of all sections, in front first
         /// </summary>
-        public int FrontNumber => isFrontToo ? FrontSection(numOfSections, Properties.ToolSettings.Default.setTool_frontSection) : -1;
-
-        /// <summary>
-        /// The chosen one, counted from 1. Without a choice the middle one, the first of two
-        /// </summary>
-        public static int FrontSection(int count, int chosen)
+        public void PlaceRows(CSection[] sections)
         {
-            return chosen >= 1 && chosen <= count ? chosen - 1 : (count - 1) / 2;
+            double guided = Properties.ToolSettings.Default.setVehicle_toolOffset;
+            foreach (CSection section in sections) section.positionLeft = section.positionRight = 0;
+            frontRow.Place(sections, 0, isGuidedInFront ? guided : frontOffset);
+            rearRow.Place(sections, frontRow.Count, isGuidedInFront ? frontOffset : guided);
         }
 
         /// <summary>
-        /// The ends of the front one and the ones behind together, and how much of the front one is not worked again behind
+        /// The ends of both implements together, and how much of the other one the one of the guidance does not work again.
+        /// That share is written into the sections too
         /// </summary>
-        public static void JoinFront(CSection[] sections, int count, int front, double frontLeft, double frontRight,
-            out double left, out double right, out double share)
+        public static void JoinFront(CSection[] sections, int count, int first, int last, out double left, out double right, out double share)
         {
-            left = frontLeft;
-            right = frontRight;
-            double again = 0;
+            left = double.MaxValue;
+            right = double.MinValue;
+            double alone = 0, whole = 0;
             for (int j = 0; j < count; j++)
             {
-                if (j == front) continue;
-                left = Math.Min(left, sections[j].positionLeft);
-                right = Math.Max(right, sections[j].positionRight);
-                again += Math.Max(0, Math.Min(frontRight, sections[j].positionRight) - Math.Max(frontLeft, sections[j].positionLeft));
+                CSection other = sections[j];
+                left = Math.Min(left, other.positionLeft);
+                right = Math.Max(right, other.positionRight);
+                other.paintShare = 1;
+                if (j >= first && j <= last) continue;
+
+                double width = other.positionRight - other.positionLeft, again = 0;
+                for (int i = first; i <= last; i++)
+                    again += Math.Max(0, Math.Min(other.positionRight, sections[i].positionRight) - Math.Max(other.positionLeft, sections[i].positionLeft));
+                if (width > 0) other.paintShare = Math.Max(0, 1 - (again / width));
+                alone += other.paintShare * width;
+                whole += width;
             }
-            share = Math.Max(0, 1 - (again / (frontRight - frontLeft)));
+            share = whole > 0 ? alone / whole : 1;
+        }
+
+        /// <summary>
+        /// The same for a strip that is painted over some sections
+        /// </summary>
+        public double ShareOfStrip(int start, int end)
+        {
+            double alone = 0, whole = 0;
+            for (int j = start; j <= end; j++)
+            {
+                double width = mf.section[j].positionRight - mf.section[j].positionLeft;
+                alone += mf.section[j].paintShare * width;
+                whole += width;
+            }
+            return whole > 0 ? alone / whole : 1;
         }
 
         /// <summary>
@@ -324,29 +381,38 @@ namespace AgOpenGPS
                 GLW.DrawLineLoopPrimitiveLayered(arms, new LineStyle(6.0f, Colors.Black), new LineStyle(1.0f, Colors.HitchRigidColor));
             }
 
-            CSection front = mf.section[FrontNumber];
-            if (front.isSectionOn)
+            //the working line is on the side of the vehicle
+            for (int j = 0; j < numOfSections; j++)
             {
-                if (front.sectionBtnState != btnStates.Auto) GL.Color3(0.97, 0.97, 0);
-                else if (front.isMappingOn) GL.Color3(0.0f, 0.95f, 0.0f);
-                else GL.Color3(0.970f, 0.30f, 0.970f);
-            }
-            else if (front.isMappingOn) GL.Color3(0.00f, 0.250f, 0.97f);
-            else GL.Color3(0.950f, 0.2f, 0.2f);
+                CSection front = mf.section[j];
+                if (!front.isFrontTool) continue;
+                if (front.isSectionOn)
+                {
+                    if (front.sectionBtnState != btnStates.Auto) GL.Color3(0.97, 0.97, 0);
+                    else if (front.isMappingOn) GL.Color3(0.0f, 0.95f, 0.0f);
+                    else GL.Color3(0.970f, 0.30f, 0.970f);
+                }
+                else if (front.isMappingOn) GL.Color3(0.00f, 0.250f, 0.97f);
+                else GL.Color3(0.950f, 0.2f, 0.2f);
 
-            //the working line is at the back of it, it points forward
-            XyCoord[] vertices = {
-                new XyCoord(FrontRight, frontLength),
-                new XyCoord(FrontRight, frontLength + (hite * 0.7)),
-                new XyCoord(frontOffset, frontLength + hite),
-                new XyCoord(FrontLeft, frontLength + (hite * 0.7)),
-                new XyCoord(FrontLeft, frontLength),
-            };
-            GL.LineWidth(2);
-            GLW.DrawTriangleFanPrimitive(vertices);
-            GL.LineWidth(4);
-            GL.Color3(FrontColor.R, FrontColor.G, FrontColor.B);
-            GLW.DrawLineLoopPrimitive(vertices);
+                bool isBehind = frontLength < 0;
+                double away = isBehind ? -hite : hite;
+                //always the same way round
+                double one = isBehind ? front.positionLeft : front.positionRight;
+                double two = isBehind ? front.positionRight : front.positionLeft;
+                XyCoord[] vertices = {
+                    new XyCoord(one, frontLength),
+                    new XyCoord(one, frontLength + (away * 0.7)),
+                    new XyCoord((one + two) * 0.5, frontLength + away),
+                    new XyCoord(two, frontLength + (away * 0.7)),
+                    new XyCoord(two, frontLength),
+                };
+                GL.LineWidth(2);
+                GLW.DrawTriangleFanPrimitive(vertices);
+                GL.LineWidth(4);
+                GL.Color3(FrontColor.R, FrontColor.G, FrontColor.B);
+                GLW.DrawLineLoopPrimitive(vertices);
+            }
             GL.LineWidth(2);
             GL.PopMatrix();
         }
@@ -431,8 +497,8 @@ namespace AgOpenGPS
                 if (mf.vehicle.isHydLiftOn)
                 {
                     GL.Color3(0.70f, 0.2f, 0.72f);
-                    GL.Vertex3(mf.section[0].positionLeft, (mf.vehicle.hydLiftLookAheadDistanceLeft * 0.1) + trailingTool, 0);
-                    GL.Vertex3(mf.section[mf.tool.numOfSections - 1].positionRight, (mf.vehicle.hydLiftLookAheadDistanceRight * 0.1) + trailingTool, 0);
+                    GL.Vertex3(mf.section[FirstSection].positionLeft, (mf.vehicle.hydLiftLookAheadDistanceLeft * 0.1) + trailingTool, 0);
+                    GL.Vertex3(mf.section[LastSection].positionRight, (mf.vehicle.hydLiftLookAheadDistanceRight * 0.1) + trailingTool, 0);
                 }
 
                 GL.End();

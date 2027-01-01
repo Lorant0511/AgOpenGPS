@@ -1467,13 +1467,16 @@ USE AT OWN RISK.</value>
     <value>There is a front implement too</value>
   </data>
   <data name="gsFrontToolBehind" xml:space="preserve">
-    <value>One section is behind the vehicle</value>
+    <value>There is a rear implement too</value>
   </data>
-  <data name="gsFrontToolSections" xml:space="preserve">
-    <value>Tap the number of the section that is at the other end of the vehicle (green). Its width here is the part left out for it, it can be 0.</value>
+  <data name="gsFrontToolFront" xml:space="preserve">
+    <value>Front implement</value>
   </data>
-  <data name="gsFrontToolWidth" xml:space="preserve">
-    <value>Its width</value>
+  <data name="gsFrontToolRear" xml:space="preserve">
+    <value>Rear implement</value>
+  </data>
+  <data name="gsFrontToolGap" xml:space="preserve">
+    <value>gap</value>
   </data>
   <data name="gsFrontToolOffset" xml:space="preserve">
     <value>Its offset</value>

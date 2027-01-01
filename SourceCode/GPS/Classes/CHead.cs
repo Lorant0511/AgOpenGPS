@@ -48,19 +48,20 @@ namespace AgOpenGPS
 
                 for (int j = 0; j < mf.tool.numOfSections; j++)
                 {
-                    isLeftInWk = j == 0 ? IsPointInsideHeadArea(mf.section[j].leftPoint) : isRightInWk;
+                    isLeftInWk = j == 0 || mf.section[j].isApart ? IsPointInsideHeadArea(mf.section[j].leftPoint) : isRightInWk;
                     isRightInWk = IsPointInsideHeadArea(mf.section[j].rightPoint);
 
                     //save left side
-                    if (j == 0)
+                    if (j == mf.tool.FirstSection)
                         mf.tool.isLeftSideInHeadland = !isLeftInWk;
 
                     //merge the two sides into in or out
                     mf.section[j].isInHeadlandArea = !isLeftInWk && !isRightInWk;
-                }
 
-                //save right side
-                mf.tool.isRightSideInHeadland = !isRightInWk;
+                    //save right side
+                    if (j == mf.tool.LastSection)
+                        mf.tool.isRightSideInHeadland = !isRightInWk;
+                }
 
                 //is the tool in or out based on endpoints
                 isToolOuterPointsInHeadland = mf.tool.isLeftSideInHeadland && mf.tool.isRightSideInHeadland;
@@ -83,9 +84,18 @@ namespace AgOpenGPS
 
                 for (int j = 0; j < mf.tool.numOfSections; j++)
                 {
-                    bool isLookLeftIn = j == 0 ? IsPointInsideHeadArea(new vec2(
-                        mf.section[j].leftPoint.easting + (sinAB * mf.tool.lookAheadDistanceOnPixelsLeft * 0.1),
-                        mf.section[j].leftPoint.northing + (cosAB * mf.tool.lookAheadDistanceOnPixelsLeft * 0.1))) : isLookRightIn;
+                    //the one at the other end of the vehicle looks from its own place
+                    if (mf.section[j].isFrontTool) continue;
+
+                    bool isLookLeftIn = isLookRightIn;
+                    if (j == 0 || mf.section[j].isApart)
+                    {
+                        pos = mf.section[j].rpSectionPosition - mf.section[mf.tool.FirstSection].rpSectionPosition;
+                        double startHeight = (mf.tool.lookAheadDistanceOnPixelsLeft + (mOn * pos)) * 0.1;
+                        isLookLeftIn = IsPointInsideHeadArea(new vec2(
+                            mf.section[j].leftPoint.easting + (sinAB * startHeight),
+                            mf.section[j].leftPoint.northing + (cosAB * startHeight)));
+                    }
 
                     pos += mf.section[j].rpSectionWidth;
                     double endHeight = (mf.tool.lookAheadDistanceOnPixelsLeft + (mOn * pos)) * 0.1;

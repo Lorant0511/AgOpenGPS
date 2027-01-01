@@ -1441,7 +1441,7 @@ namespace AgOpenGPS
             //now loop all the section rights and the one extreme left
             for (int j = 0; j < tool.numOfSections; j++)
             {
-                if (j == 0)
+                if (j == 0 || section[j].isApart)
                 {
                     //only one first left point, the rest are all rights moved over to left
                     section[j].leftPoint = new vec2(cosHeading * (section[j].positionLeft) + easting, sinHeading * (section[j].positionLeft) + northing);
@@ -1500,13 +1500,13 @@ namespace AgOpenGPS
 
                 double sped = 0;
                 //save the far left and right speed in m/sec averaged over 20%
-                if (j==0)
+                if (j == tool.FirstSection)
                 {
                     sped = (leftSpeed * 0.1);
                     if (sped < 0.1) sped = 0.1;
                     tool.farLeftSpeed = tool.farLeftSpeed * 0.7 + sped * 0.3;
                 }
-                if (j == tool.numOfSections - 1)
+                if (j == tool.LastSection)
                 {
                     sped = (rightSpeed * 0.1);
                     if (sped < 0.1) sped = 0.1;
@@ -1565,7 +1565,7 @@ namespace AgOpenGPS
                     if (bnd.isDrawRightSide)
                     {
                         //Right side
-                        vec3 point = new vec3(section[tool.numOfSections-1].rightPoint.easting, section[tool.numOfSections - 1].rightPoint.northing, 0);
+                        vec3 point = new vec3(section[tool.LastSection].rightPoint.easting, section[tool.LastSection].rightPoint.northing, 0);
                         bnd.bndBeingMadePts.Add(point);
                     }
 
@@ -1573,7 +1573,7 @@ namespace AgOpenGPS
                     else
                     {
                         //Right side
-                        vec3 point = new vec3(section[0].leftPoint.easting, section[0].leftPoint.northing, 0);
+                        vec3 point = new vec3(section[tool.FirstSection].leftPoint.easting, section[tool.FirstSection].leftPoint.northing, 0);
                         bnd.bndBeingMadePts.Add(point);
                     }
                 }

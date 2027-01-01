@@ -134,13 +134,13 @@ namespace AgOpenGPS
                     if (isDrawRightSide)
                     {
                         GL.Vertex3(bndBeingMadePts[0].easting, bndBeingMadePts[0].northing, 0);
-                        GL.Vertex3(mf.section[mf.tool.numOfSections - 1].rightPoint.easting, mf.section[mf.tool.numOfSections - 1].rightPoint.northing, 0);
+                        GL.Vertex3(mf.section[mf.tool.LastSection].rightPoint.easting, mf.section[mf.tool.LastSection].rightPoint.northing, 0);
                         GL.Vertex3(bndBeingMadePts[bndBeingMadePts.Count - 1].easting, bndBeingMadePts[bndBeingMadePts.Count - 1].northing, 0);
                     }
                     else
                     {
                         GL.Vertex3(bndBeingMadePts[0].easting, bndBeingMadePts[0].northing, 0);
-                        GL.Vertex3(mf.section[0].leftPoint.easting, mf.section[0].leftPoint.northing, 0);
+                        GL.Vertex3(mf.section[mf.tool.FirstSection].leftPoint.easting, mf.section[mf.tool.FirstSection].leftPoint.northing, 0);
                         GL.Vertex3(bndBeingMadePts[bndBeingMadePts.Count - 1].easting, bndBeingMadePts[bndBeingMadePts.Count - 1].northing, 0);
                     }
                 }

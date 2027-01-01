@@ -1840,15 +1840,6 @@ namespace AgOpenGPS.Core.Translations {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Its width.
-        /// </summary>
-        public static string gsFrontToolWidth {
-            get {
-                return ResourceManager.GetString("gsFrontToolWidth", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Its offset.
         /// </summary>
         public static string gsFrontToolOffset {
@@ -1858,16 +1849,34 @@ namespace AgOpenGPS.Core.Translations {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Tap the number of the section that is at the other end of the vehicle (green). Its width here is the part left out for it, it can be 0..
+        ///   Looks up a localized string similar to Front implement.
         /// </summary>
-        public static string gsFrontToolSections {
+        public static string gsFrontToolFront {
             get {
-                return ResourceManager.GetString("gsFrontToolSections", resourceCulture);
+                return ResourceManager.GetString("gsFrontToolFront", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to One section is behind the vehicle.
+        ///   Looks up a localized string similar to Rear implement.
+        /// </summary>
+        public static string gsFrontToolRear {
+            get {
+                return ResourceManager.GetString("gsFrontToolRear", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to gap.
+        /// </summary>
+        public static string gsFrontToolGap {
+            get {
+                return ResourceManager.GetString("gsFrontToolGap", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There is a rear implement too.
         /// </summary>
         public static string gsFrontToolBehind {
             get {

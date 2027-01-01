@@ -345,7 +345,8 @@ namespace AgOpenGPS
         //function to set section positions
         public void SectionSetPosition()
         {
-            if (tool.isSectionsNotZones)
+            if (tool.isFrontToo) tool.PlaceRows(section);
+            else if (tool.isSectionsNotZones)
             {
                 section[0].positionLeft = (double)Properties.ToolSettings.Default.setSection_position1 + Properties.ToolSettings.Default.setVehicle_toolOffset;
                 section[0].positionRight = (double)Properties.ToolSettings.Default.setSection_position2 + Properties.ToolSettings.Default.setVehicle_toolOffset;
@@ -414,11 +415,11 @@ namespace AgOpenGPS
             }
 
             //calculate tool width based on extreme right and left values
-            tool.width = (section[tool.numOfSections - 1].positionRight) - (section[0].positionLeft);
+            tool.width = (section[tool.LastSection].positionRight) - (section[tool.FirstSection].positionLeft);
 
             //left and right tool position
-            tool.farLeftPosition = section[0].positionLeft;
-            tool.farRightPosition = section[tool.numOfSections - 1].positionRight;
+            tool.farLeftPosition = section[tool.FirstSection].positionLeft;
+            tool.farRightPosition = section[tool.LastSection].positionRight;
 
             //find the right side pixel position
             tool.rpXPosition = 250 + (int)(Math.Round(tool.farLeftPosition * 10, 0, MidpointRounding.AwayFromZero));
@@ -432,12 +433,6 @@ namespace AgOpenGPS
         {
             if (tool.width < 0.001 || newWidth < 0.001) return;
             double scale = newWidth / tool.width;
-
-            if (tool.isFrontToo)
-            {
-                tool.frontWidth *= scale;
-                tool.frontOffset = tool.offset + ((tool.frontOffset - tool.offset) * scale);
-            }
 
             for (int j = 0; j < tool.numOfSections; j++)
             {

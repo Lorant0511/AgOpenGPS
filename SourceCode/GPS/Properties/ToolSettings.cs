@@ -28,12 +28,16 @@ namespace AgOpenGPS.Properties
         public bool setTool_isToolRearFixed = false;
         public bool setTool_isToolTBT = false;
         public bool setTool_isToolFront = false;
-        // One section is at the other end of the vehicle: in front of it with a mounted implement behind, behind it with one in front
+        // Implements in front and behind. The length and the offset are those of the one that the guidance does not use:
+        // in front of the vehicle with a mounted implement behind, behind it with one in front
         public bool setTool_isFrontToo = false;
         public double setTool_frontLength = 4.5;
-        public double setTool_frontWidth = 3;
         public double setTool_frontOffset = 0;
-        public int setTool_frontSection = 0; // its number, 0 = the middle one
+        // Widths of the sections from left to right like 3.1;3.1 and the part left out in the middle. Empty = not set yet
+        public string setTool_frontWidths = "";
+        public double setTool_frontGap = 0;
+        public string setTool_rearWidths = "";
+        public double setTool_rearGap = 0;
         public bool setTool_isSectionsNotZones = true;
         public bool setTool_isSectionOffWhenOut = true;
         public bool setTool_isDisplayTramControl = true;
@@ -213,9 +217,11 @@ namespace AgOpenGPS.Properties
         {
             setTool_isFrontToo = false;
             setTool_frontLength = 4.5;
-            setTool_frontWidth = 3;
             setTool_frontOffset = 0;
-            setTool_frontSection = 0;
+            setTool_frontWidths = "";
+            setTool_frontGap = 0;
+            setTool_rearWidths = "";
+            setTool_rearGap = 0;
         }
 
         private LoadResult LoadProfile(string toolFileName)

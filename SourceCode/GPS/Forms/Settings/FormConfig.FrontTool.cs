@@ -1,20 +1,19 @@
 //Please, if you use this, share the improvements
 
 using AgOpenGPS.Controls;
+using AgOpenGPS.Forms;
 using AgOpenGPS.Core.Models;
 using AgOpenGPS.Core.Translations;
 using AgOpenGPS.Properties;
 using System;
 using System.Drawing;
-using System.Linq;
-using System.Reflection;
 using System.Windows.Forms;
 
 namespace AgOpenGPS
 {
     /// <summary>
-    /// The settings of a front implement that works together with the one mounted behind.
-    /// Its section is on the normal page with the sections, there its width is what the ones behind leave out
+    /// The settings of an implement in front together with one behind. One of them is the normal implement, the other one
+    /// has its switch and offset on a page of its own. The sections of both are in two rows, like the vehicle seen from above
     /// </summary>
     public partial class FormConfig
     {
@@ -22,12 +21,22 @@ namespace AgOpenGPS
         private Button btnSubFront, btnFrontZero;
         private CheckBox chkFrontToo;
         private RadioButton rbtnFrontLeft, rbtnFrontRight;
-        private NudlessNumericUpDown nudFrontLength, nudFrontWidth, nudFrontOffset;
-        private Label lblFrontToo, lblFrontWidth, lblFrontOffset, lblFrontSections;
-        private Label[] sectionNumbers;
+        private NudlessNumericUpDown nudFrontLength, nudFrontOffset;
+        private Label lblFrontToo, lblFrontOffset;
 
-        //the sections from before the front implement was switched, to have them again when it is switched back
-        private object[] sectionsBefore;
+        //the page with the sections: in front and behind
+        private Panel panelRows;
+        private readonly RowControls[] rows = new RowControls[2];
+        private bool isShowingRows;
+
+        private class RowControls
+        {
+            public ComboBox count;
+            public Label[] numbers;
+            public NudlessNumericUpDown[] widths;
+            public Label gapName;
+            public NudlessNumericUpDown gap;
+        }
 
         private void BuildFrontTool()
         {
@@ -80,33 +89,23 @@ namespace AgOpenGPS
             tabTFront.Controls.Add(chkFrontToo);
 
             string unit = " (" + (mf.isMetric ? "cm" : "inch") + ")";
-            lblFrontWidth = FrontLabel(gStr.gsFrontToolWidth + unit, 40, 210, 260);
-            nudFrontWidth = FrontNumber(113, 240, tabTFront);
-            nudFrontWidth.Minimum = mf.isMetric ? 20 : 8;
-            nudFrontWidth.Click += (sender, e) =>
-            {
-                if (!nudFrontWidth.ShowKeypad(this)) return;
-                ToolSettings.Default.setTool_frontWidth = (double)nudFrontWidth.Value * mf.inchOrCm2m;
-                FrontToolChanged();
-            };
-
             //the same as on the page with the offset
-            lblFrontOffset = FrontLabel(gStr.gsFrontToolOffset + unit, 430, 210, 354);
+            lblFrontOffset = FrontLabel(gStr.gsFrontToolOffset + unit, 253, 210, 354);
             btnFrontZero = new Button();
             btnFrontZero.FlatStyle = FlatStyle.Flat;
             btnFrontZero.FlatAppearance.BorderSize = 0;
             btnFrontZero.Image = Resources.SteerZero;
-            btnFrontZero.Location = new Point(456, 240);
+            btnFrontZero.Location = new Point(279, 240);
             btnFrontZero.Size = new Size(114, 52);
             btnFrontZero.Click += (sender, e) => SetFrontOffset(0);
             tabTFront.Controls.Add(btnFrontZero);
-            nudFrontOffset = FrontNumber(644, 240, tabTFront);
+            nudFrontOffset = FrontNumber(467, 240, tabTFront);
             nudFrontOffset.Click += (sender, e) =>
             {
                 if (nudFrontOffset.ShowKeypad(this)) SetFrontOffset(rbtnFrontLeft.Checked ? -1 : 1);
             };
-            rbtnFrontLeft = FrontSide(Resources.ToolOffsetFrontLeft, 430, -1);
-            rbtnFrontRight = FrontSide(Resources.ToolOffsetFrontRight, 618, 1);
+            rbtnFrontLeft = FrontSide(Resources.ToolOffsetFrontLeft, 253, -1);
+            rbtnFrontRight = FrontSide(Resources.ToolOffsetFrontRight, 441, 1);
             tabTFront.Scale(scale);
 
             nudFrontLength = FrontNumber(475, 407, tabTHitch);
@@ -119,27 +118,7 @@ namespace AgOpenGPS
             nudFrontLength.BringToFront();
             nudFrontLength.Scale(scale);
 
-            lblFrontSections = new Label();
-            lblFrontSections.Font = new Font("Tahoma", 12F, FontStyle.Bold, GraphicsUnit.Point);
-            lblFrontSections.Location = new Point(10, 8);
-            lblFrontSections.Size = new Size(840, 60);
-            tabTSections.Controls.Add(lblFrontSections);
-            lblFrontSections.Scale(scale);
-
-            //a tap on the number of a section makes it the one at the other end
-            sectionNumbers = new[] { label48, label34, label35, label46, label47, label32, label45, label41,
-                label37, label38, label39, label40, label30, label19, label4, label1 };
-            for (int i = 0; i < sectionNumbers.Length; i++)
-            {
-                int number = i + 1;
-                sectionNumbers[i].Click += (sender, e) =>
-                {
-                    if (!mf.tool.isFrontToo || number > numberOfSections) return;
-                    ToolSettings.Default.setTool_frontSection = number;
-                    FrontToolChanged();
-                    ShowFrontSections();
-                };
-            }
+            BuildRows(scale);
         }
 
         private Label FrontLabel(string text, int left, int top, int width)
@@ -197,10 +176,9 @@ namespace AgOpenGPS
             ToolSettings settings = ToolSettings.Default;
             chkFrontToo.Checked = settings.setTool_isFrontToo;
             lblFrontToo.Text = settings.setTool_isToolFront ? gStr.gsFrontToolBehind : gStr.gsFrontToolToo;
-            foreach (Control control in new Control[] { lblFrontWidth, nudFrontWidth, lblFrontOffset, btnFrontZero, nudFrontOffset, rbtnFrontLeft, rbtnFrontRight })
+            foreach (Control control in new Control[] { lblFrontOffset, btnFrontZero, nudFrontOffset, rbtnFrontLeft, rbtnFrontRight })
                 control.Visible = chkFrontToo.Checked;
 
-            ShowWidth(nudFrontWidth, settings.setTool_frontWidth);
             ShowWidth(nudFrontOffset, Math.Abs(settings.setTool_frontOffset));
             rbtnFrontLeft.Image = settings.setTool_isToolFront ? Resources.ToolOffsetNegativeLeft : Resources.ToolOffsetFrontLeft;
             rbtnFrontRight.Image = settings.setTool_isToolFront ? Resources.ToolOffsetPositiveRight : Resources.ToolOffsetFrontRight;
@@ -223,18 +201,10 @@ namespace AgOpenGPS
             bool wasFrontToo = mf.tool.isFrontToo;
             if (wasFrontToo == CTool.HasBoth(settings))
             {
-                //from behind to the front or back, then it is at the other end
-                mf.tool.LoadFrontTool();
+                //from behind to the front or back, then the other one is at the other end
+                if (wasFrontToo) FrontToolChanged();
                 return;
             }
-
-            object[] now = SectionSettings.Select(field => field.GetValue(settings)).ToArray();
-            if (sectionsBefore != null)
-            {
-                for (int i = 0; i < now.Length; i++) SectionSettings[i].SetValue(settings, sectionsBefore[i]);
-            }
-            else if (!wasFrontToo) CTool.MakeFrontSections(settings);
-            sectionsBefore = now;
 
             //the sections are other ones now, so none of them stays on
             if (mf.isJobStarted)
@@ -247,9 +217,6 @@ namespace AgOpenGPS
             FrontToolChanged();
             mf.SendRelaySettingsToMachineModule();
         }
-
-        private static readonly FieldInfo[] SectionSettings = typeof(ToolSettings).GetFields()
-            .Where(field => field.Name.StartsWith("setSection_position") || field.Name == "setVehicle_numSections").ToArray();
 
         //what is set counts at once
         private void FrontToolChanged()
@@ -281,37 +248,198 @@ namespace AgOpenGPS
             ShowWidth(nudFrontLength, ToolSettings.Default.setTool_frontLength);
         }
 
-        //page with the sections: at least two of them, and which one is at the other end
-        private void ShowFrontSections()
+        //made for the size of the page in the designer, 859 wide
+        private void BuildRows(SizeF scale)
         {
-            bool isFrontToo = mf.tool.isFrontToo;
-            int wanted = isFrontToo ? 15 : 16;
-            if (cboxNumSections.Items.Count != wanted)
+            panelRows = new Panel();
+            panelRows.Name = "panelRows";
+            panelRows.Size = new Size(859, 314);
+            panelRows.Visible = false;
+
+            BuildRow(0, gStr.gsFrontToolFront, 2);
+            BuildRow(1, gStr.gsFrontToolRear, 170);
+
+            PictureBox vehicle = new PictureBox();
+            vehicle.Image = TractorBitmaps.GetPreview(VehicleSettings.Default.setBrand_TBrand);
+            vehicle.SizeMode = PictureBoxSizeMode.Zoom;
+            vehicle.SetBounds(384, 130, 90, 84);
+            panelRows.Controls.Add(vehicle);
+
+            tabTSections.Controls.Add(panelRows);
+            panelRows.Scale(scale);
+            panelRows.BringToFront();
+        }
+
+        private void BuildRow(int index, string name, int top)
+        {
+            RowControls row = rows[index] = new RowControls();
+
+            Label title = RowLabel(name + " (" + (mf.isMetric ? "cm" : "inch") + ")", 18F);
+            title.TextAlign = ContentAlignment.MiddleLeft;
+            title.ForeColor = Color.DarkGreen;
+            title.SetBounds(8, top, 360, 46);
+
+            Label countName = RowLabel(gStr.gsSections, 14F);
+            countName.TextAlign = ContentAlignment.MiddleRight;
+            countName.SetBounds(560, top, 200, 46);
+
+            row.count = new ComboBox();
+            row.count.DropDownStyle = ComboBoxStyle.DropDownList;
+            row.count.BackColor = cboxNumSections.BackColor;
+            row.count.FlatStyle = cboxNumSections.FlatStyle;
+            row.count.Font = new Font("Tahoma", 20F, FontStyle.Bold, GraphicsUnit.Point);
+            row.count.SetBounds(770, top + 2, 74, 42);
+            row.count.SelectedIndexChanged += (sender, e) =>
             {
-                cboxNumSections.SelectedIndexChanged -= cboxNumSections_SelectedIndexChanged;
-                cboxNumSections.Items.Clear();
-                for (int i = 0; i < wanted; i++) cboxNumSections.Items.Add((isFrontToo ? i + 2 : i + 1).ToString());
-                cboxNumSections.SelectedIndexChanged += cboxNumSections_SelectedIndexChanged;
+                if (isShowingRows) return;
+                Row(index).SetCount(row.count.SelectedIndex + 1);
+                RowsChanged();
+            };
+            panelRows.Controls.Add(row.count);
+
+            row.numbers = new Label[CTool.MaxSections - 1];
+            row.widths = new NudlessNumericUpDown[CTool.MaxSections - 1];
+            for (int i = 0; i < row.widths.Length; i++)
+            {
+                int number = i;
+                row.numbers[i] = RowLabel("", 16F);
+                row.numbers[i].BackColor = Color.LightGreen;
+                row.numbers[i].BorderStyle = BorderStyle.FixedSingle;
+                row.numbers[i].Top = top + 56;
+                row.widths[i] = RowWidth(top + 86, mf.isMetric ? 2 : 1);
+                row.widths[i].Click += (sender, e) => EnterWidth(row.widths[number], index, metres => Row(index).widths[number] = metres);
             }
 
-            cboxIsUnique.Visible = labelChoose.Visible = !isFrontToo;
-            lblFrontSections.Visible = isFrontToo;
-            lblFrontSections.Text = gStr.gsFrontToolSections;
+            row.gapName = RowLabel(gStr.gsFrontToolGap, 12F);
+            row.gapName.BackColor = Color.Gainsboro;
+            row.gapName.BorderStyle = BorderStyle.FixedSingle;
+            row.gapName.Top = top + 56;
+            row.gap = RowWidth(top + 86, 0);
+            row.gap.Click += (sender, e) => EnterWidth(row.gap, index, metres => Row(index).gap = metres);
+        }
 
-            NumericUpDown[] widths = { nudSection01, nudSection02, nudSection03, nudSection04, nudSection05, nudSection06, nudSection07, nudSection08,
-                nudSection09, nudSection10, nudSection11, nudSection12, nudSection13, nudSection14, nudSection15, nudSection16 };
-            int front = isFrontToo ? CTool.FrontSection(numberOfSections, ToolSettings.Default.setTool_frontSection) : -1;
-            for (int i = 0; i < sectionNumbers.Length; i++)
+        private CToolRow Row(int index) => index == 0 ? mf.tool.frontRow : mf.tool.rearRow;
+
+        private Label RowLabel(string text, float size)
+        {
+            Label label = new Label();
+            label.Text = text;
+            label.Font = new Font("Tahoma", size, FontStyle.Bold, GraphicsUnit.Point);
+            label.TextAlign = ContentAlignment.MiddleCenter;
+            label.Height = 30;
+            panelRows.Controls.Add(label);
+            return label;
+        }
+
+        private NudlessNumericUpDown RowWidth(int top, decimal least)
+        {
+            NudlessNumericUpDown number = FrontNumber(0, top, panelRows);
+            number.Font = new Font("Tahoma", 14F, FontStyle.Regular, GraphicsUnit.Point);
+            number.Minimum = least;
+            return number;
+        }
+
+        private void EnterWidth(NudlessNumericUpDown number, int index, Action<double> set)
+        {
+            decimal before = number.Value;
+            if (!number.ShowKeypad(this)) return;
+            set((double)number.Value * mf.inchOrCm2m);
+            if (Row(index).Width > 50)
             {
-                Label label = sectionNumbers[i];
-                label.BackColor = i == front ? Color.LightGreen : Color.Transparent;
-                label.BorderStyle = isFrontToo && i < numberOfSections ? BorderStyle.FixedSingle : BorderStyle.None;
-                if (!isFrontToo) continue;
-                //large enough for a finger
-                label.AutoSize = false;
-                label.TextAlign = ContentAlignment.MiddleCenter;
-                label.SetBounds(widths[i].Left, widths[i].Top - widths[i].Height, widths[i].Width, widths[i].Height);
+                set((double)before * mf.inchOrCm2m);
+                FormDialog.Show("Too Wide", mf.isMetric ? "Max 50 Meters" : "Max 164 Feet", DialogSeverity.Error);
             }
+            RowsChanged();
+        }
+
+        private void RowsChanged()
+        {
+            ToolSettings settings = ToolSettings.Default;
+            settings.setTool_frontWidths = mf.tool.frontRow.Text;
+            settings.setTool_frontGap = mf.tool.frontRow.gap;
+            settings.setTool_rearWidths = mf.tool.rearRow.Text;
+            settings.setTool_rearGap = mf.tool.rearRow.gap;
+            mf.AllSectionsAndButtonsToState(btnStates.Off);
+            FrontToolChanged();
+            ShowRows();
+        }
+
+        /// <summary>
+        /// The page with the sections: two rows when there is an implement at both ends, otherwise it is as usual
+        /// </summary>
+        private void ShowRows()
+        {
+            bool isBoth = mf.tool.isFrontToo;
+            panelRows.Visible = isBoth;
+            cboxIsUnique.Visible = labelChoose.Visible = !isBoth;
+            labelSectionWidth.Visible = nudDefaultSectionWidth.Visible = label178.Visible = labelNumOfSections.Visible = !isBoth;
+            if (!isBoth) return;
+
+            cboxNumSections.Visible = false;
+            isShowingRows = true;
+            panelRows.SuspendLayout();
+            int first = 1;
+            for (int index = 0; index < rows.Length; index++)
+            {
+                RowControls row = rows[index];
+                CToolRow sections = Row(index);
+                ShowCount(row.count, sections.Count, CTool.MaxSections - Row(1 - index).Count);
+
+                //the gap has a place as soon as there are two
+                int places = sections.Count >= 2 ? sections.Count + 1 : 1;
+                int wide = Math.Min(panelRows.Width / 7, (panelRows.Width - 8) / places);
+                int left = (panelRows.Width - (wide * places)) / 2;
+                for (int i = 0; i < row.widths.Length; i++)
+                {
+                    bool isUsed = i < sections.Count;
+                    row.numbers[i].Visible = row.widths[i].Visible = isUsed;
+                    if (!isUsed) continue;
+                    row.numbers[i].Text = (first + i).ToString();
+                    int place = places > 1 && i >= sections.LeftOfGap ? i + 1 : i;
+                    PutInRow(row.numbers[i], row.widths[i], left + (place * wide), wide);
+                    ShowWidth(row.widths[i], sections.widths[i]);
+                }
+                row.gapName.Visible = row.gap.Visible = places > 1;
+                PutInRow(row.gapName, row.gap, left + (sections.LeftOfGap * wide), wide);
+                //with many sections it is a narrow place
+                float size = 12F;
+                row.gapName.Font = new Font("Tahoma", size, FontStyle.Bold, GraphicsUnit.Point);
+                while (size > 6F && TextRenderer.MeasureText(row.gapName.Text, row.gapName.Font).Width > row.gapName.Width)
+                    row.gapName.Font = new Font("Tahoma", size -= 1F, FontStyle.Bold, GraphicsUnit.Point);
+                ShowWidth(row.gap, sections.gap);
+                first += sections.Count;
+            }
+            panelRows.ResumeLayout();
+            isShowingRows = false;
+
+            lblVehicleToolWidth.Text = Math.Round(mf.tool.width * mf.m2InchOrCm).ToString();
+            SectionFeetInchesTotalWidthLabelUpdate(mf.isMetric, mf.tool.width);
+        }
+
+        private static void PutInRow(Label name, NudlessNumericUpDown number, int left, int wide)
+        {
+            name.Left = number.Left = left + 1;
+            name.Width = number.Width = wide - 2;
+            number.Top = name.Bottom;
+        }
+
+        private static void ShowCount(ComboBox count, int value, int most)
+        {
+            if (count.Items.Count != most)
+            {
+                count.Items.Clear();
+                for (int i = 1; i <= most; i++) count.Items.Add(i.ToString());
+            }
+            count.SelectedIndex = value - 1;
+        }
+
+        private void LeaveRows()
+        {
+            ToolSettings.Default.setTool_isSectionOffWhenOut = cboxSectionBoundaryControl.Checked;
+            mf.tool.isSectionOffWhenOut = cboxSectionBoundaryControl.Checked;
+            mf.tram.IsTramOuterOrInner();
+            mf.SendRelaySettingsToMachineModule();
+            ToolSettings.Default.Save();
         }
     }
 }

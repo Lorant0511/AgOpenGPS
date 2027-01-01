@@ -177,6 +177,7 @@ namespace AgOpenGPS
         {
             for (int i = 1; i <= 16; i++)
                 (this.Controls.Find("btnSection" + i.ToString() + "Man", true).First() as Button).Visible = false;
+            HideRowButtons();
         }
 
         public void HideZones()
@@ -246,6 +247,8 @@ namespace AgOpenGPS
                     btn.Visible = tool.numOfSections > (i - 1);
                 }
 
+                if (tool.isFrontToo) LineUpRows(oglCenter, top, oglButtonWidth, buttonHeight);
+                else HideRowButtons();
             }
         }
 
@@ -551,6 +554,7 @@ namespace AgOpenGPS
 
             p_239.pgn[p_239.speed] = unchecked((byte)(avgSpeed * 10));
             p_239.pgn[p_239.tram] = unchecked((byte)tram.controlByte);
+            p_239.pgn[p_239.frontSections] = (byte)(tool.isFrontToo ? tool.frontRow.Count : 0);
         }
 
 

@@ -359,6 +359,7 @@ int encodedAngle = (int)(lon * (0x7FFFFFFF / 180.0));
 | 7 | Hyd Lift | Hydraulic lift state |
 | 8 | Tram | Tramline state |
 | 9 | Geo Stop | Geofence stop |
+| 10 | Front Sections | So many of the sections are on the front implement, they are the first ones. The others are behind. 0 = no implements in front and behind together |
 | 11 | Section Control 1-8 | Section states |
 | 12 | Section Control 9-16 | Section states |
 

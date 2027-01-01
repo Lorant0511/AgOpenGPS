@@ -1481,6 +1481,12 @@ HASZNÁLAT SAJÁT FELELŐSSÉGRE.</value>
   <data name="gsFrontToolRear" xml:space="preserve">
     <value>Hátsó eszköz</value>
   </data>
+  <data name="gsFrontToolFrontRow" xml:space="preserve">
+    <value>Első</value>
+  </data>
+  <data name="gsFrontToolRearRow" xml:space="preserve">
+    <value>Hátsó</value>
+  </data>
   <data name="gsFrontToolGap" xml:space="preserve">
     <value>hézag</value>
   </data>

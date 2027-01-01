@@ -211,6 +211,13 @@ namespace AgOpenGPS
 
             //19 tram right and 20 tram left
 
+            //with an implement in front and one behind the numbers tell which one it is
+            if (mf.tool.isFrontToo)
+            {
+                for (int i = 1; i <= System.Math.Min(16, mf.tool.numOfSections); i++)
+                    wordsList[i] = (i <= mf.tool.frontRow.Count ? gStr.gsFrontToolFrontRow : gStr.gsFrontToolRearRow) + " " + i;
+            }
+
             cboxPin0.Items.Clear(); cboxPin0.Items.AddRange(wordsList);
             cboxPin1.Items.Clear(); cboxPin1.Items.AddRange(wordsList);
             cboxPin2.Items.Clear(); cboxPin2.Items.AddRange(wordsList);

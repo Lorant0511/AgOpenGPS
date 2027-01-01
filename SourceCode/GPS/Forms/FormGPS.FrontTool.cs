@@ -3,6 +3,9 @@
 using OpenTK.Graphics.OpenGL;
 using System;
 using System.Collections.Generic;
+using System.Drawing;
+using System.Windows.Forms;
+using AgOpenGPS.Core.Translations;
 
 namespace AgOpenGPS
 {
@@ -60,6 +63,78 @@ namespace AgOpenGPS
         private double FrontLookAhead(double seconds, double most)
         {
             return Math.Min(most, Math.Abs(avgSpeed) / 3.6 * 10 * seconds);
+        }
+
+        //the buttons stand like the implements: the front ones above the rear ones, at the left one for the whole row
+        private Button btnFrontRow, btnRearRow;
+
+        private Button RowButton(string name)
+        {
+            Button button = new Button
+            {
+                Name = name,
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Tahoma", 11.25F, FontStyle.Bold, GraphicsUnit.Point),
+                UseVisualStyleBackColor = false,
+                Visible = false
+            };
+            button.Click += RowButton_Click;
+            Controls.Add(button);
+            return button;
+        }
+
+        private void RowButton_Click(object sender, EventArgs e)
+        {
+            if (!isJobStarted || !tool.isFrontToo) return;
+
+            bool isFront = sender == btnFrontRow;
+            int first = isFront ? 0 : tool.frontRow.Count;
+            int count = isFront ? tool.frontRow.Count : tool.rearRow.Count;
+            btnStates state = GetNextState(section[first].sectionBtnState);
+            for (int j = first; j < first + count; j++)
+                IndividualSectionAndButonToState(state, j, (Button)Controls.Find("btnSection" + (j + 1) + "Man", true)[0]);
+        }
+
+        private void HideRowButtons()
+        {
+            if (btnFrontRow == null) return;
+            btnFrontRow.Visible = false;
+            btnRearRow.Visible = false;
+        }
+
+        private void LineUpRows(int center, int top, int width, int height)
+        {
+            if (btnFrontRow == null)
+            {
+                btnFrontRow = RowButton("btnFrontRow");
+                btnRearRow = RowButton("btnRearRow");
+            }
+
+            const int nameWidth = 110;
+            int front = tool.frontRow.Count, rear = tool.rearRow.Count, most = Math.Max(front, rear);
+            int wide = Math.Min((width - nameWidth) / most, 180);
+
+            PlaceRowButton(btnFrontRow, gStr.gsFrontToolFrontRow, top - height - 4);
+            PlaceRowButton(btnRearRow, gStr.gsFrontToolRearRow, top);
+
+            for (int j = 0; j < front + rear; j++)
+            {
+                bool isFront = j < front;
+                Control button = Controls.Find("btnSection" + (j + 1) + "Man", true)[0];
+                int left = center - ((isFront ? front : rear) * wide / 2) + ((isFront ? j : j - front) * wide);
+                button.SetBounds(left, isFront ? top - height - 4 : top, wide, height);
+                button.BringToFront();
+            }
+
+            void PlaceRowButton(Button button, string text, int y)
+            {
+                button.Text = text;
+                button.BackColor = isDay ? Color.Gainsboro : Color.DimGray;
+                button.ForeColor = isDay ? Color.Black : Color.White;
+                button.SetBounds(center - (most * wide / 2) - nameWidth - 4, y, nameWidth, height);
+                button.Visible = true;
+                button.BringToFront();
+            }
         }
 
         private void ReadFrontPixels()

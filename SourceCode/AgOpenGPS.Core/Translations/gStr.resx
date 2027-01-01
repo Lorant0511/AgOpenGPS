@@ -1475,12 +1475,6 @@ USE AT OWN RISK.</value>
   <data name="gsFrontToolRear" xml:space="preserve">
     <value>Rear implement</value>
   </data>
-  <data name="gsFrontToolFrontRow" xml:space="preserve">
-    <value>Front</value>
-  </data>
-  <data name="gsFrontToolRearRow" xml:space="preserve">
-    <value>Rear</value>
-  </data>
   <data name="gsFrontToolGap" xml:space="preserve">
     <value>gap</value>
   </data>

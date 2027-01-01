@@ -147,9 +147,9 @@ All settings are stored in Windows Registry (not .config files).
 | `setTool_isFrontToo` | bool | false | Implements in front and behind. Guidance uses the mounted one that is set, the other one is at the other end of the vehicle |
 | `setTool_frontLength` | double | 4.5 | The other one, distance ahead of the rear axle, or behind it with `setTool_isToolFront` (meters) |
 | `setTool_frontOffset` | double | 0 | The other one, offset, + is right (meters) |
-| `setTool_frontWidths` | string | | Sections of the front implement from left to right, like `1.5;1.5` (meters). Their numbers begin with 1. Empty = not set yet, then the normal sections are used, or 3 m for the other implement |
+| `setTool_frontWidths` | string | | Sections of the front implement from left to right, like `1.5;1.5` (meters). Shown as 1F, 2F, sent after those behind. Empty = not set yet, then the normal sections are used, or 3 m for the other implement |
 | `setTool_frontGap` | double | 0 | Part left out in the middle of the front implement, from two sections on (meters) |
-| `setTool_rearWidths` | string | | Sections of the rear implement, numbered after those in front |
+| `setTool_rearWidths` | string | | Sections of the rear implement, their numbers begin with 1 |
 | `setTool_rearGap` | double | 0 | Part left out in the middle of the rear implement (meters) |
 | `setTool_isSectionsNotZones` | bool | true | Use sections instead of zones |
 | `setTool_isSectionOffWhenOut` | bool | true | Turn off sections out of boundary |

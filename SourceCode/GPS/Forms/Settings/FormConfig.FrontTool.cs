@@ -378,7 +378,6 @@ namespace AgOpenGPS
             cboxNumSections.Visible = false;
             isShowingRows = true;
             panelRows.SuspendLayout();
-            int first = 1;
             for (int index = 0; index < rows.Length; index++)
             {
                 RowControls row = rows[index];
@@ -394,7 +393,7 @@ namespace AgOpenGPS
                     bool isUsed = i < sections.Count;
                     row.numbers[i].Visible = row.widths[i].Visible = isUsed;
                     if (!isUsed) continue;
-                    row.numbers[i].Text = (first + i).ToString();
+                    row.numbers[i].Text = mf.tool.SectionName(index == 0 ? mf.tool.rearRow.Count + i : i);
                     int place = places > 1 && i >= sections.LeftOfGap ? i + 1 : i;
                     PutInRow(row.numbers[i], row.widths[i], left + (place * wide), wide);
                     ShowWidth(row.widths[i], sections.widths[i]);
@@ -407,7 +406,6 @@ namespace AgOpenGPS
                 while (size > 6F && TextRenderer.MeasureText(row.gapName.Text, row.gapName.Font).Width > row.gapName.Width)
                     row.gapName.Font = new Font("Tahoma", size -= 1F, FontStyle.Bold, GraphicsUnit.Point);
                 ShowWidth(row.gap, sections.gap);
-                first += sections.Count;
             }
             panelRows.ResumeLayout();
             isShowingRows = false;

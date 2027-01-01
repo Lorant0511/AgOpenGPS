@@ -11,8 +11,8 @@ namespace AgOpenGPS.Tests.Classes
         {
             CSection[] sections = new CSection[front.Count + rear.Count];
             for (int j = 0; j < sections.Length; j++) sections[j] = new CSection();
-            front.Place(sections, 0, frontOffset);
-            rear.Place(sections, front.Count, rearOffset);
+            rear.Place(sections, 0, rearOffset);
+            front.Place(sections, rear.Count, frontOffset);
             return sections;
         }
 
@@ -31,10 +31,10 @@ namespace AgOpenGPS.Tests.Classes
         {
             CToolRow frontRow = CToolRow.FromText(front, frontGap), rearRow = CToolRow.FromText(rear, rearGap);
             CSection[] sections = Sections(frontRow, frontOffset, rearRow, rearOffset);
-            CTool.JoinFront(sections, sections.Length, frontRow.Count, sections.Length - 1, out double left, out double right, out double shareOfFront);
+            CTool.JoinFront(sections, sections.Length, 0, rearRow.Count - 1, out double left, out double right, out double shareOfFront);
             Assert.That(right - left, Is.EqualTo(width).Within(1e-9));
             Assert.That(shareOfFront, Is.EqualTo(share).Within(1e-9));
-            Assert.That(sections[sections.Length - 1].paintShare, Is.EqualTo(1));
+            Assert.That(sections[0].paintShare, Is.EqualTo(1));
         }
 
         [Test]
@@ -42,7 +42,7 @@ namespace AgOpenGPS.Tests.Classes
         {
             CToolRow front = CToolRow.FromText("2.5;2.5;2.5;2.5;2.5;2.5", 2.5), rear = CToolRow.FromText("2.5", 0);
             CSection[] sections = Sections(front, 0, rear, 0);
-            CTool.JoinFront(sections, 7, 0, 5, out double left, out double right, out double share);
+            CTool.JoinFront(sections, 7, 1, 6, out double left, out double right, out double share);
             Assert.That(new[] { left, right, share }, Is.EqualTo(new[] { -8.75, 8.75, 1 }).Within(1e-9));
         }
 
@@ -53,8 +53,16 @@ namespace AgOpenGPS.Tests.Classes
             double[] lefts = Array.ConvertAll(sections, section => section.positionLeft);
             bool[] apart = Array.ConvertAll(sections, section => section.isApart);
             //with one section the gap does not count
-            Assert.That(lefts, Is.EqualTo(new[] { -1.5, -4, -2, 1, 3 }).Within(1e-9));
-            Assert.That(apart, Is.EqualTo(new[] { true, true, false, true, false }));
+            Assert.That(lefts, Is.EqualTo(new[] { -4, -2, 1, 3, -1.5 }).Within(1e-9));
+            Assert.That(apart, Is.EqualTo(new[] { true, false, true, false, true }));
+        }
+
+        [Test]
+        public void Names_BehindAreNumbersAndInFrontWithF()
+        {
+            string[] names = new string[6];
+            for (int j = 0; j < names.Length; j++) names[j] = CTool.RowName(j, 3, 5);
+            Assert.That(names, Is.EqualTo(new[] { "1", "2", "3", "1F", "2F", "6" }));
         }
 
         [Test]

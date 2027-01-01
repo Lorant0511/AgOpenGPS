@@ -135,7 +135,8 @@ namespace AgOpenGPS
         //individual buttons for sections
         private void btnSectionXMan_Click(object sender, EventArgs e)
         {
-            int sectionX = int.Parse(((Button)sender).Text);
+            //the number is in the name, the text can be 1F too
+            int sectionX = int.Parse(((Button)sender).Name.Replace("btnSection", "").Replace("Man", ""));
             btnStates state = GetNextState(section[sectionX - 1].sectionBtnState);
             IndividualSectionAndButonToState(state, sectionX - 1, (Button)sender);
         }
@@ -177,7 +178,6 @@ namespace AgOpenGPS
         {
             for (int i = 1; i <= 16; i++)
                 (this.Controls.Find("btnSection" + i.ToString() + "Man", true).First() as Button).Visible = false;
-            HideRowButtons();
         }
 
         public void HideZones()
@@ -235,6 +235,7 @@ namespace AgOpenGPS
                     Button btn = this.Controls.Find("btnSection" + i.ToString() + "Man", true).First() as Button;
                     btn.Size = size;
                     btn.Top = top;
+                    btn.Text = tool.SectionName(i - 1);
                     if (i == 1)
                     {
                         btnSection1Man.Left = (oglCenter) - (tool.numOfSections * btnSection1Man.Size.Width) / 2;
@@ -248,7 +249,6 @@ namespace AgOpenGPS
                 }
 
                 if (tool.isFrontToo) LineUpRows(oglCenter, top, oglButtonWidth, buttonHeight);
-                else HideRowButtons();
             }
         }
 

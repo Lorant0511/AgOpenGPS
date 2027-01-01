@@ -1867,24 +1867,6 @@ namespace AgOpenGPS.Core.Translations {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Front.
-        /// </summary>
-        public static string gsFrontToolFrontRow {
-            get {
-                return ResourceManager.GetString("gsFrontToolFrontRow", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Rear.
-        /// </summary>
-        public static string gsFrontToolRearRow {
-            get {
-                return ResourceManager.GetString("gsFrontToolRearRow", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to gap.
         /// </summary>
         public static string gsFrontToolGap {

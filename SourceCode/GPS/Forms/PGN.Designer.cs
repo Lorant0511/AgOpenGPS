@@ -152,7 +152,7 @@ namespace AgOpenGPS
             public int hydLift = 7;
             public int tram = 8;
             public int geoStop = 9; //out of bounds etc
-            public int frontSections = 10; //so many of the sections are in front of the vehicle, they are the first ones
+            public int frontSections = 10; //so many of the sections are in front of the vehicle, they are the last ones
             public int sc1to8 = 11;
             public int sc9to16 = 12;
 

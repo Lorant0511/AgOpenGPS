@@ -35,7 +35,7 @@ namespace AgOpenGPS
 
         public double hitchLength;
 
-        //mounted implements in front and behind. The numbers of the sections begin in front.
+        //mounted implements in front and behind. The sections behind come first, like without one in front.
         //One is the implement of the guidance, this is the place of the other one: metres from the rear axle, + offset is right
         public bool isFrontToo;
         public double frontLength, frontOffset;
@@ -48,9 +48,13 @@ namespace AgOpenGPS
         //offset is the middle of both together
         public bool isOffsetOfBoth = false;
         //the sections of the implement of the guidance, without another one these are all
-        public int FirstSection => isFrontToo && !isGuidedInFront ? frontRow.Count : 0;
-        public int LastSection => isFrontToo && isGuidedInFront ? frontRow.Count - 1 : numOfSections - 1;
+        public int FirstSection => isFrontToo && isGuidedInFront ? rearRow.Count : 0;
+        public int LastSection => isFrontToo && !isGuidedInFront ? rearRow.Count - 1 : numOfSections - 1;
         public bool IsOther(int section) => section < FirstSection || section > LastSection;
+        //what is shown to the user: 1, 2, 3 and for those in front 1F, 2F
+        public string SectionName(int section) => isFrontToo ? RowName(section, rearRow.Count, numOfSections) : (section + 1).ToString();
+        public static string RowName(int section, int rear, int count) =>
+            section >= rear && section < count ? (section - rear + 1) + "F" : (section + 1).ToString();
 
         //how many individual sections
         public int numOfSections;
@@ -215,14 +219,14 @@ namespace AgOpenGPS
         }
 
         /// <summary>
-        /// The places of all sections, in front first
+        /// The places of all sections, behind first
         /// </summary>
         public void PlaceRows(CSection[] sections)
         {
             double guided = Properties.ToolSettings.Default.setVehicle_toolOffset;
             foreach (CSection section in sections) section.positionLeft = section.positionRight = 0;
-            frontRow.Place(sections, 0, isGuidedInFront ? guided : frontOffset);
-            rearRow.Place(sections, frontRow.Count, isGuidedInFront ? frontOffset : guided);
+            rearRow.Place(sections, 0, isGuidedInFront ? frontOffset : guided);
+            frontRow.Place(sections, rearRow.Count, isGuidedInFront ? guided : frontOffset);
         }
 
         /// <summary>
